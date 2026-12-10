@@ -53,7 +53,7 @@ app.get("/", (req, res) => {
 const PORT = process.env.PORT || 3000;
 
 const server = app.listen(PORT, () => {
-   onsole.log("ThanhTienAI dang chay tai cong " + PORT);
+   console.log("ThanhTienAI dang chay tai cong " + PORT);
 });
 
 server.on("error", (error) => {
