@@ -50,8 +50,10 @@ app.get("/", (req, res) => {
     res.send("ThanhTienAI Server đang hoạt động 🌸");
 });
 
-const server = app.listen(3000, "127.0.0.1", () => {
-    console.log("ThanhTienAI đang chạy tại http://localhost:3000");
+const PORT = process.env.PORT || 3000;
+
+const server = app.listen(PORT, () => {
+    console.log(ThanhTienAI đang chạy tại cổng ${PORT});
 });
 
 server.on("error", (error) => {
