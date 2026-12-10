@@ -26,7 +26,7 @@ async function sendMessage() {
     messages.appendChild(loading);
 
     try {
-        const response = await fetch("https://thanhtienai.onrender.com", {
+        const response = await fetch("https://thanhtienai.onrender.com/chat", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
