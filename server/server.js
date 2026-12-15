@@ -98,10 +98,30 @@ ${question}
 Hãy đối chiếu tư liệu trước khi trả lời.
 `;
 
-        const response = await ai.models.generateContent({
+        let response;
+let attempts = 0;
+
+while (attempts < 3) {
+    try {
+        response = await ai.models.generateContent({
             model: "gemini-3.5-flash-lite",
             contents: prompt
         });
+
+        break;
+
+    } catch (error) {
+        attempts++;
+
+        console.error("Gemini retry:", error.message);
+
+        if (attempts >= 3) {
+            throw error;
+        }
+
+        await new Promise(resolve => setTimeout(resolve, 2000));
+    }
+}
 
         res.json({
             reply: response.text ||
