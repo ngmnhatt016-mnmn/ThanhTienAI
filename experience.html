@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Khám phá làng hoa giấy Thanh Tiên</title>
+
+    <!-- Leaflet -->
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    >
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f7f8f2;
+            color: #294b38;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+            padding: 30px 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #386b49;
+        }
+
+        .intro {
+            text-align: center;
+            line-height: 1.7;
+            margin-bottom: 25px;
+        }
+
+        .map-box {
+            overflow: hidden;
+            border-radius: 16px;
+            box-shadow: 0 4px 15px #00000018;
+        }
+
+        #map {
+            width: 100%;
+            height: 480px;
+            z-index: 1;
+        }
+
+        .route-panel {
+            background: white;
+            padding: 22px;
+            margin-bottom: 20px;
+            border-radius: 14px;
+            box-shadow: 0 3px 12px #00000010;
+        }
+
+        .route-panel h2 {
+            margin-top: 0;
+            color: #386b49;
+            font-size: 20px;
+        }
+
+        .route-panel input {
+            width: 100%;
+            padding: 13px;
+            margin: 8px 0 12px;
+            border: 1px solid #cbd8cb;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+        .route-panel button {
+            padding: 13px 20px;
+            background: #477b53;
+            color: white;
+            border: none;
+            border-radius: 9px;
+            font-weight: bold;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .route-panel button:hover {
+            background: #315d3d;
+        }
+
+        #result {
+            margin-top: 15px;
+            line-height: 1.7;
+        }
+
+        .destination {
+            text-align: center;
+            margin-top: 22px;
+            line-height: 1.7;
+        }
+
+        @media (max-width: 600px) {
+            #map {
+                height: 380px;
+            }
+
+            .container {
+                padding: 20px 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <h1>🌸 Khám phá làng hoa giấy Thanh Tiên</h1>
+
+        <p class="intro">
+            Cùng ThanhTienAI khám phá làng nghề truyền thống
+            và tìm đường đến làng hoa giấy Thanh Tiên.
+        </p>
+
+        <div class="route-panel">
+            <h2>📍 Tìm đường đến làng hoa giấy</h2>
+
+            <label for="start">Điểm xuất phát của bạn:</label>
+
+            <input
+                type="text"
+                id="start"
+                placeholder="Ví dụ: Đại Nội Huế, thành phố Huế..."
+            >
+
+            <button onclick="findRoute()">
+                🧭 Tìm đường
+            </button>
+
+            <div id="result">
+                Nhập điểm xuất phát để tìm tuyến đường nhé!
+            </div>
+        </div>
+
+        <div class="map-box">
+            <div id="map"></div>
+        </div>
+
+        <div class="destination">
+            <strong>🌺 Điểm đến: Làng hoa giấy Thanh Tiên</strong>
+            <br>
+            Phường Dương Nỗ, thành phố Huế.
+        </div>
+
+    </div>
+
+    <!-- Leaflet -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        // KHỞI TẠO BẢN ĐỒ
+        const map = L.map("map").setView([16.48, 107.59], 13);
+
+       L.tileLayer(
+    "https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=cb1_5une_1_a37163f4605f4875cea3e053",
+    {
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+        maxZoom: 20
+    }
+).addTo(map);
+
+        let destination = null;
+        let destinationMarker = null;
+        let startMarker = null;
+        let routeLayer = null;
+
+        const result = document.getElementById("result");
+
+        // TÌM TỌA ĐỘ ĐỊA ĐIỂM
+       async function geocode(place) {
+    const url =
+        "https://photon.komoot.io/api/?limit=1&q=" +
+        encodeURIComponent(place);
+
+    const response = await fetch(url);
+
+    if (!response.ok) {
+        throw new Error("Dịch vụ tìm địa điểm đang bận. Hãy thử lại nhé!");
+    }
+
+    const data = await response.json();
+
+    if (!data.features || !data.features.length) {
+        throw new Error("Không tìm thấy địa điểm. Hãy nhập địa chỉ rõ hơn.");
+    }
+
+    const coordinates = data.features[0].geometry.coordinates;
+
+    return {
+        lon: coordinates[0],
+        lat: coordinates[1]
+    };
+}
+        // XÁC ĐỊNH ĐIỂM ĐẾN
+        async function loadDestination() {
+            try {
+                destination = await geocode(
+                    "Nhà trưng bày hoa giấy làng, Thanh Tiên, Dương Nỗ, Huế, Việt Nam"
+                );
+
+                destinationMarker = L.marker([
+                    destination.lat,
+                    destination.lon
+                ]).addTo(map);
+
+                destinationMarker.bindPopup(
+                    "<b>🌸 Làng hoa giấy Thanh Tiên</b><br>Điểm đến của bạn."
+                ).openPopup();
+
+                map.setView([
+                    destination.lat,
+                    destination.lon
+                ], 15);
+
+            } catch (error) {
+                result.textContent =
+                    "Chưa tải được vị trí làng. Bạn hãy thử tải lại trang nhé!";
+                console.error(error);
+            }
+        }
+
+        // TÌM VÀ HIỂN THỊ ĐƯỜNG ĐI
+        async function findRoute() {
+            const startPlace =
+                document.getElementById("start").value.trim();
+
+            if (!startPlace) {
+                result.textContent =
+                    "Bạn hãy nhập điểm xuất phát nhé!";
+                return;
+            }
+
+            const button = document.querySelector(".route-panel button");
+            button.disabled = true;
+            result.textContent = "Đang tìm đường...";
+
+            try {
+                if (!destination) {
+                    await loadDestination();
+                }
+
+                if (!destination) {
+                    throw new Error("Chưa xác định được điểm đến.");
+                }
+
+                const start = await geocode(startPlace);
+
+                const url =
+                    "https://router.project-osrm.org/route/v1/driving/" +
+                    start.lon + "," + start.lat + ";" +
+                    destination.lon + "," + destination.lat +
+                    "?overview=full&geometries=geojson";
+
+                const response = await fetch(url);
+                const data = await response.json();
+
+                if (
+                    !response.ok ||
+                    data.code !== "Ok" ||
+                    !data.routes.length
+                ) {
+                    throw new Error("Không tìm được tuyến đường phù hợp.");
+                }
+
+                const route = data.routes[0];
+
+                // XÓA TUYẾN ĐƯỜNG CŨ
+                if (routeLayer) {
+                    map.removeLayer(routeLayer);
+                }
+
+                if (startMarker) {
+                    map.removeLayer(startMarker);
+                }
+
+                // ĐÁNH DẤU ĐIỂM XUẤT PHÁT
+                startMarker = L.marker([
+                    start.lat,
+                    start.lon
+                ]).addTo(map);
+
+                startMarker.bindPopup("📍 Điểm xuất phát");
+
+                // VẼ TUYẾN ĐƯỜNG
+                const coordinates =
+                    route.geometry.coordinates.map(point => [
+                        point[1],
+                        point[0]
+                    ]);
+
+                routeLayer = L.polyline(
+                    coordinates,
+                    {
+                        color: "#25834a",
+                        weight: 6,
+                        opacity: 0.85
+                    }
+                ).addTo(map);
+
+                map.fitBounds(routeLayer.getBounds(), {
+                    padding: [35, 35]
+                });
+
+                const distance =
+                    (route.distance / 1000).toFixed(1);
+
+                const minutes =
+                    Math.round(route.duration / 60);
+
+                result.innerHTML =
+                    "<strong>✅ Đã tìm thấy tuyến đường!</strong><br>" +
+                    "📏 Khoảng cách: " + distance + " km<br>" +
+                    "⏱️ Thời gian dự kiến: " + minutes + " phút<br>" +
+                    "<small>Tuyến đường tham khảo bằng ô tô.</small>";
+
+            } catch (error) {
+                result.textContent = error.message;
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        // TẢI VỊ TRÍ LÀNG KHI MỞ TRANG
+        loadDestination();
+    </script>
+</body>
+</html>
