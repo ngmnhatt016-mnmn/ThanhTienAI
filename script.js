@@ -38,9 +38,7 @@ async function sendMessage() {
 
         const data = await response.json();
 
-        loading.textContent = data.reply || "AI chưa có câu trả lời.";
-loading.style.whiteSpace = "pre-wrap";
-
+      loading.innerHTML = marked.parse(data.reply || "AI chưa có câu trả lời.");
     } catch (error) {
         loading.textContent = "Không kết nối được với AI. Bạn thử lại nhé!";
         console.error(error);

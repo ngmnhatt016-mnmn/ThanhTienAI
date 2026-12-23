@@ -348,3 +348,35 @@ main {
         font-size: 13px;
     }
 }
+/* MARKDOWN CHAT */
+.bot-message p {
+    margin-bottom: 12px;
+}
+
+.bot-message strong {
+    color: var(--green);
+    font-weight: 700;
+}
+
+.bot-message ul,
+.bot-message ol {
+    padding-left: 22px;
+    margin: 10px 0;
+}
+
+.bot-message li {
+    margin-bottom: 8px;
+    line-height: 1.8;
+}
+
+.bot-message h1,
+.bot-message h2,
+.bot-message h3 {
+    color: var(--green);
+    margin: 12px 0;
+    font-size: 16px;
+}
+
+.bot-message p:last-child {
+    margin-bottom: 0;
+}
