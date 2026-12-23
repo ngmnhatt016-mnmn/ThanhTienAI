@@ -16,11 +16,25 @@ if (!process.env.GEMINI_API_KEY) {
 const ai = new GoogleGenAI({
     apiKey: process.env.GEMINI_API_KEY
 });
+// BỘ NHỚ HỘI THOẠI
+const conversations = new Map();
+const MAX_HISTORY = 20;
 
 // 2. API CHATBOT
 app.post("/chat", async (req, res) => {
     try {
         const question = req.body.message;
+        const sessionId = req.body.sessionId;
+
+if (
+    typeof sessionId !== "string" ||
+    !sessionId.trim() ||
+    sessionId.length > 100
+) {
+    return res.status(400).json({
+        reply: "Phiên trò chuyện không hợp lệ. Bạn hãy tải lại trang nhé!"
+    });
+}
 
         if (
             typeof question !== "string" ||
@@ -119,7 +133,13 @@ hoặc lặp lại những câu giới thiệu không cần thiết.
             try {
                 response = await ai.models.generateContent({
                     model: "gemini-3.5-flash-lite",
-                    contents: question,
+                  contents: [
+    ...(conversations.get(sessionId) || []),
+    {
+        role: "user",
+        parts: [{ text: question }]
+    }
+],
                     config: {
                         systemInstruction: systemPrompt,
                         temperature: 0.7
@@ -146,10 +166,27 @@ hoặc lặp lại những câu giới thiệu không cần thiết.
             }
         }
 
-        res.json({
-            reply: response.text ||
-                "Xin lỗi, Gemini chưa tạo được câu trả lời."
-        });
+       const reply = response.text ||
+    "Xin lỗi, Gemini chưa tạo được câu trả lời.";
+
+const updatedHistory = [
+    ...(conversations.get(sessionId) || []),
+    {
+        role: "user",
+        parts: [{ text: question }]
+    },
+    {
+        role: "model",
+        parts: [{ text: reply }]
+    }
+];
+
+conversations.set(
+    sessionId,
+    updatedHistory.slice(-MAX_HISTORY)
+);
+
+res.json({ reply });
 
     } catch (error) {
         console.error("Lỗi Gemini:", error.message);

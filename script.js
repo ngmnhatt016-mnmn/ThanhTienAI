@@ -1,6 +1,7 @@
 const input = document.getElementById("user-input");
 const button = document.getElementById("send-button");
 const messages = document.getElementById("chat-messages");
+const sessionId = crypto.randomUUID();
 
 function addMessage(text, type) {
     const div = document.createElement("div");
@@ -31,9 +32,10 @@ async function sendMessage() {
             headers: {
                 "Content-Type": "application/json"
             },
-            body: JSON.stringify({
-                message: question
-            })
+           body: JSON.stringify({
+    message: question,
+    sessionId: sessionId
+})
         });
 
         const data = await response.json();
