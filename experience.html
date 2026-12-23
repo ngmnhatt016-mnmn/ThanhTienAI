@@ -161,21 +161,13 @@
     <script>
         // KHỞI TẠO BẢN ĐỒ
         const map = L.map("map").setView([16.48, 107.59], 13);
-
-       L.tileLayer(
-    "https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=cb1_5une_1_a37163f4605f4875cea3e053",
+        L.tileLayer(
+    "https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
     {
         attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
         maxZoom: 20
     }
 ).addTo(map);
-
-        let destination = null;
-        let destinationMarker = null;
-        let startMarker = null;
-        let routeLayer = null;
-
-        const result = document.getElementById("result");
 
         // TÌM TỌA ĐỘ ĐỊA ĐIỂM
        async function geocode(place) {
@@ -203,32 +195,32 @@
     };
 }
         // XÁC ĐỊNH ĐIỂM ĐẾN
-        async function loadDestination() {
-            try {
-                destination = await geocode(
-    "Thanh Tien, Hue, Vietnam"
-);
+      function loadDestination() {
+    try {
+        destination = {
+            lat: 16.508806,
+            lon: 107.581193
+        };
 
-                destinationMarker = L.marker([
-                    destination.lat,
-                    destination.lon
-                ]).addTo(map);
+        destinationMarker = L.marker([
+            destination.lat,
+            destination.lon
+        ]).addTo(map);
 
-                destinationMarker.bindPopup(
-                    "<b>🌸 Làng hoa giấy Thanh Tiên</b><br>Điểm đến của bạn."
-                ).openPopup();
+        destinationMarker.bindPopup(
+            "<b>🌸 Làng hoa giấy Thanh Tiên</b><br>Điểm đến của bạn."
+        ).openPopup();
 
-                map.setView([
-                    destination.lat,
-                    destination.lon
-                ], 15);
+        map.setView([
+            destination.lat,
+            destination.lon
+        ], 16);
 
-            } catch (error) {
-                result.textContent =
-                    "Chưa tải được vị trí làng. Bạn hãy thử tải lại trang nhé!";
-                console.error(error);
-            }
-        }
+    } catch (error) {
+    console.error("LỖI TẢI VỊ TRÍ LÀNG:", error);
+    result.textContent = "Lỗi tải vị trí: " + error.message;
+}
+}
 
         // TÌM VÀ HIỂN THỊ ĐƯỜNG ĐI
         async function findRoute() {
