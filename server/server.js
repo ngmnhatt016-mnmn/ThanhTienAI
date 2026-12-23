@@ -1,8 +1,5 @@
-
 const express = require("express");
 const cors = require("cors");
-const fs = require("fs");
-const path = require("path");
 const { GoogleGenAI } = require("@google/genai");
 require("dotenv").config();
 
@@ -20,22 +17,7 @@ const ai = new GoogleGenAI({
     apiKey: process.env.GEMINI_API_KEY
 });
 
-// 2. ĐỌC NGÂN HÀNG TRI THỨC
-const knowledgePath = path.join(__dirname, "raw.txt");
-
-let knowledge;
-
-try {
-    knowledge = fs.readFileSync(knowledgePath, "utf8");
-
-    console.log("Đã tải ngân hàng tri thức Thanh Tiên AI!");
-    console.log("Dung lượng tư liệu:", knowledge.length, "ký tự");
-} catch (error) {
-    console.error("Không đọc được file tư liệu:", error.message);
-    throw error;
-}
-
-// 3. API CHATBOT
+// 2. API CHATBOT
 app.post("/chat", async (req, res) => {
     try {
         const question = req.body.message;
@@ -57,75 +39,100 @@ app.post("/chat", async (req, res) => {
 
         console.log("Câu hỏi:", question);
 
-        // 4. GỬI CẢ TƯ LIỆU VÀ CÂU HỎI CHO GEMINI
-        const prompt = `
-BẠN LÀ THANHTIENAI
+        // 3. HƯỚNG DẪN GEMINI
+        const systemPrompt = `
+Bạn là THANHTIENAI 🌸
 
-Bạn là trợ lý AI chuyên hỗ trợ học sinh tìm hiểu
-về nghề hoa giấy Thanh Tiên tại Huế.
+Bạn là trợ lý AI chuyên tìm hiểu và giới thiệu
+về nghề hoa giấy Thanh Tiên, văn hóa Huế
+và các giá trị di sản truyền thống Việt Nam.
+
+ĐỐI TƯỢNG:
+Học sinh, giáo viên và những người quan tâm
+đến nghề hoa giấy Thanh Tiên.
 
 NHIỆM VỤ:
-Trả lời câu hỏi dựa trên ngân hàng tri thức
-được cung cấp bên dưới.
 
-NGUYÊN TẮC BẮT BUỘC:
+Trả lời các câu hỏi về hoa giấy Thanh Tiên,
 
-1. Ưu tiên tuyệt đối thông tin trong ngân hàng tri thức.
-2. Không tự bịa ra sự kiện, số liệu, tên nghệ nhân,
-   địa danh, quy trình hoặc lịch sử.
-3. Không tự bổ sung kiến thức bên ngoài để biến
-   thông tin chưa được xác minh thành sự thật.
-4. Nếu tài liệu không có câu trả lời, hãy nói:
-   "Xin lỗi, hiện tại ngân hàng tư liệu Thanh Tiên AI
-   chưa có đủ thông tin để trả lời chính xác câu hỏi này."
-5. Nếu tài liệu có thông tin nhưng chưa đầy đủ,
-   hãy nói rõ phần nào đã có và phần nào chưa có.
-6. Nếu các tài liệu có thông tin khác nhau,
-   hãy nêu rõ sự khác biệt, không tự chọn một bên.
-7. Trả lời bằng tiếng Việt, thân thiện, dễ hiểu,
-   phù hợp với học sinh.
-8. Khi có thể, hãy ghi tên tài liệu làm căn cứ
-   cho câu trả lời.
+   lịch sử, nguồn gốc, văn hóa và làng nghề.
+Giải thích quy trình làm hoa giấy,
 
-NGÂN HÀNG TRI THỨC THANH TIÊN:
+   nguyên liệu, công cụ và kỹ thuật thủ công.
+Giới thiệu giá trị văn hóa và ý nghĩa
 
-${knowledge}
+   của việc bảo tồn nghề truyền thống.
+Có khả năng giải đáp các câu hỏi khác
 
-CÂU HỎI CỦA HỌC SINH:
+   ngoài chủ đề Thanh Tiên.
 
-${question}
+NGUYÊN TẮC:
 
-Hãy đối chiếu tư liệu trước khi trả lời.
+Sử dụng kiến thức của Gemini để phân tích
+
+  và xây dựng câu trả lời.
+Trả lời tự nhiên, logic, đầy đủ và dễ hiểu.
+Ưu tiên tiếng Việt, thân thiện, phù hợp
+
+  với học sinh THPT.
+Giải thích rõ ràng, có ví dụ khi cần thiết.
+Không tự bịa tên nghệ nhân, số liệu,
+
+  mốc lịch sử hoặc sự kiện địa phương.
+Nếu không chắc chắn về thông tin cụ thể,
+
+  hãy nói rõ rằng thông tin cần được xác minh.
+Phân biệt thông tin đã biết với suy luận.
+Không khẳng định Gemini đã tra cứu tài liệu
+
+  hoặc nguồn bên ngoài nếu chưa thực sự tra cứu.
+Không trả lời máy móc hoặc lặp lại một mẫu
+
+  câu trả lời cho mọi câu hỏi.
+
+PHONG CÁCH:
+Chuyên nghiệp, gần gũi, truyền cảm hứng
+và khuyến khích học sinh tìm hiểu di sản.
 `;
 
+        // 4. GỬI CÂU HỎI TRỰC TIẾP CHO GEMINI
         let response;
-let attempts = 0;
+        let attempts = 0;
 
-while (attempts < 3) {
-    try {
-        response = await ai.models.generateContent({
-            model: "gemini-3.5-flash-lite",
-            contents: prompt
-        });
+        while (attempts < 3) {
+            try {
+                response = await ai.models.generateContent({
+                    model: "gemini-3.5-flash-lite",
+                    contents: question,
+                    config: {
+                        systemInstruction: systemPrompt,
+                        temperature: 0.7
+                    }
+                });
 
-        break;
+                break;
 
-    } catch (error) {
-        attempts++;
+            } catch (error) {
+                attempts++;
 
-        console.error("Gemini retry:", error.message);
+                console.error(
+                    "Gemini retry:",
+                    error.message
+                );
 
-        if (attempts >= 3) {
-            throw error;
+                if (attempts >= 3) {
+                    throw error;
+                }
+
+                await new Promise(resolve =>
+                    setTimeout(resolve, 2000)
+                );
+            }
         }
-
-        await new Promise(resolve => setTimeout(resolve, 2000));
-    }
-}
 
         res.json({
             reply: response.text ||
-                "Xin lỗi, AI chưa tạo được câu trả lời."
+                "Xin lỗi, Gemini chưa tạo được câu trả lời."
         });
 
     } catch (error) {
@@ -145,8 +152,9 @@ app.get("/", (req, res) => {
 app.get("/health", (req, res) => {
     res.json({
         status: "OK",
-        knowledgeLoaded: Boolean(knowledge),
-        knowledgeCharacters: knowledge.length
+        ai: "Gemini",
+        knowledgeBase: false,
+        mode: "Gemini trực tiếp"
     });
 });
 
@@ -154,7 +162,9 @@ app.get("/health", (req, res) => {
 const PORT = process.env.PORT || 3000;
 
 const server = app.listen(PORT, () => {
-    console.log("ThanhTienAI đang chạy tại cổng " + PORT);
+    console.log(
+        "ThanhTienAI đang chạy tại cổng " + PORT
+    );
 });
 
 server.on("error", (error) => {
